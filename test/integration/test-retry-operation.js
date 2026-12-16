@@ -42,6 +42,28 @@ var retry = require(common.dir.lib + '/retry');
   fn();
 })();
 
+(function testResetClearsErrorsBetweenRuns() {
+  var operation = retry.operation({retries: 0});
+  var firstError = new Error('first run');
+  var secondError = new Error('second run');
+
+  operation.attempt(function() {
+    assert.strictEqual(operation.retry(firstError), false);
+    assert.strictEqual(operation.mainError(), firstError);
+  });
+
+  operation.reset();
+  assert.deepEqual(operation.errors(), []);
+  assert.strictEqual(operation.mainError(), null);
+
+  operation.attempt(function(attempt) {
+    assert.strictEqual(attempt, 1);
+    assert.strictEqual(operation.retry(secondError), false);
+  });
+  assert.deepEqual(operation.errors(), [secondError]);
+  assert.strictEqual(operation.mainError(), secondError);
+})();
+
 (function testErrors() {
   var operation = retry.operation();
 

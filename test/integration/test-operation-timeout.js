@@ -34,6 +34,42 @@ var factories = [
   function(options) { return new RetryOperation([1], options); }
 ];
 
+(function testResetCancelsPendingTimers() {
+  withTimers(function(timers) {
+    var operation = retry.operation({retries: 1, minTimeout: 5});
+    operation.attempt(function() {}, {timeout: 10, cb: function() {}});
+    assert.strictEqual(timers[0].delay, 10);
+
+    operation.reset();
+    assert.strictEqual(timers[0].cleared, true);
+    operation.attempt(function() {});
+    assert.strictEqual(timers.length, 1);
+
+    assert.strictEqual(operation.retry(new Error('try again')), true);
+    assert.strictEqual(timers[1].delay, 5);
+    operation.reset();
+    assert.strictEqual(timers[1].cleared, true);
+  });
+})();
+
+(function testResetRestoresForeverAfterStop() {
+  withTimers(function(timers) {
+    var operation = retry.operation({retries: 1, minTimeout: 5, forever: true});
+    operation.stop();
+    operation.reset();
+
+    var attempts = [];
+    operation.attempt(function(attempt) {
+      attempts.push(attempt);
+    });
+    assert.strictEqual(operation.retry(new Error('first failure')), true);
+    timers[0].callback();
+    assert.strictEqual(operation.retry(new Error('second failure')), true);
+    timers[1].callback();
+    assert.deepStrictEqual(attempts, [1, 2, 3]);
+  });
+})();
+
 factories.forEach(function(createOperation) {
   [undefined, false, 1, 'true', true].forEach(function(mode) {
     [false, true].forEach(function(unref) {
