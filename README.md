@@ -103,7 +103,7 @@ main()
 
 ### retry.operation([options])
 
-Creates a new `RetryOperation` object. `options` accepts all of `retry.timeouts()`'s options. Setting `forever` to `true` also makes the operation keep retrying after those timeouts run out, waiting the last (largest) entry in the generated `timeouts` array before each further attempt.
+Creates a new `RetryOperation` object. `options` accepts all of `retry.timeouts()`'s options. Setting `forever` to `true` also makes the operation keep retrying after those timeouts run out, waiting the last (largest) entry in the generated `timeouts` array before each further attempt. Setting `retries` to `Infinity` does the same: the operation backs off until `maxTimeout` (or over the default `10` retries without one) and then keeps repeating that timeout.
 
 Three additional options apply to the operation:
 
@@ -118,7 +118,7 @@ milliseconds. If `options` is an array, a copy of that array is returned.
 
 `options` is a JS object that can contain any of the following keys:
 
-* `retries`: The maximum amount of times to retry the operation. Default is `10`. Seting this to `1` means `do it once, then retry it once`.
+* `retries`: The maximum amount of times to retry the operation. Default is `10`. Seting this to `1` means `do it once, then retry it once`. `retry.timeouts()` can't return endless timeouts, so for `Infinity` it returns the timeouts up to `maxTimeout`, or for the default `10` retries if there is no `maxTimeout`.
 * `factor`: The exponential factor to use. Default is `2`.
 * `minTimeout`: The number of milliseconds before starting the first retry. Default is `1000`.
 * `maxTimeout`: The maximum number of milliseconds between two retries. Default is `Infinity`.
@@ -259,6 +259,7 @@ retry is licensed under the MIT license.
 
 Unreleased:
 
+* `retries: Infinity` now retries forever, backing off until `maxTimeout` (or over the default `10` retries without one) and then repeating that timeout, instead of hanging while `retry.timeouts()` builds an endless array. `retry.timeouts({retries: Infinity})` returns that finite list.
 * Add `consistentOperationTimeouts: true` to opt in to consistent timeout behavior: the first operation-timeout callback receives the attempt number, `unref: true` also applies to the first attempt's operation-timeout timer, and forever retries scheduled after the `timeouts` array has been used up pass the last timeout value directly to `setTimeout` instead of an array slice (a number instead of a one-element array for generated timeouts). Existing defaults are preserved. In the opt-in mode, an unreferenced first timeout can let the process exit before its callback runs if nothing else keeps the event loop alive. With numeric timeouts, Node's built-in timers use the same forever-retry delays in both modes.
 * Document `retry.timeouts()`'s `forever` option and correct the description of forever retry delays: the last array element is reused, rather than cycling through the array.
 
