@@ -93,3 +93,20 @@ var retry = require(common.dir.lib + '/retry');
   assert.deepEqual(retry.timeouts({retries: Infinity, factor: 1, maxTimeout: 5000}), [1000]);
   assert.deepEqual(retry.timeouts({retries: Infinity, minTimeout: 5000, maxTimeout: 5000}), [5000]);
 })();
+
+(function testInfiniteRetriesDoNotMutateOptions() {
+  var options = {retries: Infinity, maxTimeout: 4000};
+  retry.timeouts(options);
+  retry.operation(options);
+  assert.deepStrictEqual(options, {retries: Infinity, maxTimeout: 4000});
+})();
+
+(function testInfiniteRetriesCapTheTimeoutCount() {
+  var timeouts = retry.timeouts({
+    retries: Infinity,
+    factor: 1.000001,
+    minTimeout: 1,
+    maxTimeout: Number.MAX_VALUE
+  });
+  assert.strictEqual(timeouts.length, 1000);
+})();
