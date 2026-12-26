@@ -243,9 +243,13 @@ that timeout is.
 
 Returns the number of milliseconds the operation waits before the retry that the
 last `retryOperation.retry()` call scheduled. Returns `null` if that call did not
-schedule a retry, or if no retry has been scheduled since the operation was
-created, `reset()` or `stop()`ped. Call it right after `retry()`: inside the next
-attempt it still returns the timeout that led up to that attempt.
+schedule a retry (no error was given, the retries were used up, `maxRetryTime` was
+reached, or the operation was stopped), or if no retry has been scheduled since the
+operation was created, `reset()` or `stop()`ped. Call it right after `retry()`:
+inside the next attempt it still returns the timeout that led up to that attempt.
+
+In forever mode, once the `timeouts` array has been used up, it returns the
+repeated last timeout as a number, with or without `consistentOperationTimeouts`.
 
 ```javascript
 if (operation.retry(err)) {
@@ -277,6 +281,7 @@ Unreleased:
 
 * Add `consistentOperationTimeouts: true` to opt in to consistent timeout behavior: the first operation-timeout callback receives the attempt number, `unref: true` also applies to the first attempt's operation-timeout timer, and forever retries scheduled after the `timeouts` array has been used up pass the last timeout value directly to `setTimeout` instead of an array slice (a number instead of a one-element array for generated timeouts). Existing defaults are preserved. In the opt-in mode, an unreferenced first timeout can let the process exit before its callback runs if nothing else keeps the event loop alive. With numeric timeouts, Node's built-in timers use the same forever-retry delays in both modes.
 * Document `retry.timeouts()`'s `forever` option and correct the description of forever retry delays: the last array element is reused, rather than cycling through the array.
+* Add `retryOperation.nextTimeout()`, which returns the delay before the retry that the last `retry()` call scheduled, or `null` if it scheduled none.
 
 0.10.0 Adding `stop` functionality, thanks to @maxnachlinger.
 
